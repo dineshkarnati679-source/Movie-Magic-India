@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Login – Movie Magic{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto">
+  <h1 class="h3 fw-bold mb-1">Welcome back</h1>
+  <p class="text-secondary small mb-4">Sign in to book tickets and view your booking history.</p>
+  <form method="post">
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    <label class="form-label" for="loginEmail">Email</label>
+    <input class="form-control mb-3" id="loginEmail" type="email" name="email" placeholder="you@example.com" required>
+
+    <label class="form-label" for="loginPassword">Password</label>
+    <div class="input-group mb-4">
+      <input class="form-control" id="loginPassword" type="password" name="password" placeholder="Enter your password" required>
+      <button class="btn btn-outline-secondary" type="button" data-toggle-password="loginPassword" aria-label="Toggle password visibility">
+        <i class="bi bi-eye"></i>
+      </button>
+    </div>
+
+    <button class="btn btn-danger w-100 py-2 fw-semibold" type="submit">Login</button>
+  </form>
+  <p class="mt-3 mb-0 text-center small">
+    New here? <a href="{{ url_for('register', next=next_url) }}">Create account</a>
+  </p>
+</div>
+{% endblock %}

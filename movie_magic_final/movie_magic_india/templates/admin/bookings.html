@@ -1,0 +1,189 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Customer Bookings & QR Status – Admin – Movie Magic{% endblock %}
+{% block admin_heading %}Customer Bookings & QR Verification{% endblock %}
+
+{% block admin_body %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-ticket-perforated text-success me-1"></i>Confirmed Bookings</div>
+      <div class="fs-3 fw-bold text-white">{{ summary.confirmed_count }}</div>
+      <div class="small text-secondary">{{ summary.cancelled_count }} cancelled</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-film text-danger me-1"></i>Tickets Revenue</div>
+      <div class="fs-3 fw-bold text-white">₹{{ summary.ticket_revenue }}</div>
+      <div class="small text-secondary">Seat sales total</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-cup-straw text-info me-1"></i>Snacks Revenue</div>
+      <div class="fs-3 fw-bold text-white">₹{{ summary.snack_revenue }}</div>
+      <div class="small text-secondary">Concessions total</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-currency-rupee text-warning me-1"></i>Total Revenue</div>
+      <div class="fs-3 fw-bold text-warning">₹{{ summary.total_revenue }}</div>
+      <div class="small text-secondary">Combined confirmed</div>
+    </div>
+  </div>
+</div>
+
+<div class="filter-panel mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-5">
+      <input class="form-control" name="q" placeholder="Search Booking ID, movie, customer, city..." value="{{ q }}">
+    </div>
+    <div class="col-md-3">
+      <select class="form-select" name="status">
+        <option value="">All Statuses</option>
+        <option value="CONFIRMED" {% if status_filter == 'CONFIRMED' %}selected{% endif %}>CONFIRMED</option>
+        <option value="CANCELLED" {% if status_filter == 'CANCELLED' %}selected{% endif %}>CANCELLED</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button class="btn btn-danger" type="submit">Filter</button>
+    </div>
+    <div class="col-md-2 d-grid">
+      <a class="btn btn-purple-outline" href="{{ url_for('admin.bookings') }}">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="filter-panel">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0"><span class="section-title-accent"></span>All Bookings ({{ bookings|length }})</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Customer</th>
+          <th>Movie & Show</th>
+          <th>Theatre & City</th>
+          <th>Seats</th>
+          <th>Snacks Ordered</th>
+          <th>Bill Breakdown</th>
+          <th>QR Verification</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td>
+            <code class="text-warning">{{ b.booking_id }}</code>
+            <div><span class="badge {% if b.status == 'CONFIRMED' %}bg-success{% else %}bg-secondary{% endif %}">{{ b.status }}</span></div>
+          </td>
+          <td>{{ b.customer_name or 'Guest' }}<br><span class="text-secondary">{{ b.customer_email or '' }}</span></td>
+          <td><strong>{{ b.movie_title }}</strong><br><span class="text-secondary">{{ b.show_date }} · {{ b.show_time }}</span></td>
+          <td>{{ b.theatre }}<br><span class="text-secondary">{{ b.city }}</span></td>
+          <td><strong>{{ b.seats|join(', ') }}</strong></td>
+          <td>
+            {% if b.snacks %}
+              {% for s in b.snacks %}
+              <div>{{ s.name }} × {{ s.qty }} <span class="text-secondary">(₹{{ s.line_total }})</span></div>
+              {% endfor %}
+            {% else %}
+              <span class="text-secondary">None</span>
+            {% endif %}
+          </td>
+          <td>
+            <div>Tickets: ₹{{ b.ticket_subtotal }}</div>
+            <div>Snacks: ₹{{ b.snack_subtotal }}</div>
+            <div class="fw-bold text-warning">Total: ₹{{ b.total_price }}</div>
+          </td>
+          <td>
+            {% if b.status == 'CONFIRMED' %}
+              <span class="badge bg-success bg-opacity-25 text-success border border-success">VALID QR</span>
+            {% else %}
+              <span class="badge bg-secondary">CANCELLED</span>
+            {% endif %}
+            <div class="mt-1"><code>{{ b.qr_sig }}</code></div>
+            <a class="small" href="{{ url_for('verify_ticket', booking_id=b.booking_id, sig=b.qr_sig) }}">Check QR →</a>
+          </td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              <button class="btn btn-purple-outline btn-sm" type="button" data-bs-toggle="modal" data-bs-target="#bookingModal-{{ loop.index }}" title="View Booking Details & QR">
+                <i class="bi bi-eye"></i> Details
+              </button>
+              <a class="btn btn-outline-light btn-sm" href="{{ url_for('confirmation', booking_id=b.booking_id) }}" title="View Digital M-Ticket">
+                <i class="bi bi-qr-code"></i>
+              </a>
+              {% if b.status == 'CONFIRMED' %}
+              <form method="post" action="{{ url_for('admin.cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel booking {{ b.booking_id }} and release seats?');">
+                <button class="btn btn-outline-danger btn-sm" type="submit">Cancel</button>
+              </form>
+              {% endif %}
+            </div>
+
+            <div class="modal fade" id="bookingModal-{{ loop.index }}" tabindex="-1" aria-hidden="true">
+              <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content bg-dark text-light border border-secondary">
+                  <div class="modal-header border-secondary border-opacity-25">
+                    <div>
+                      <h3 class="h6 fw-bold mb-0">Booking <code>{{ b.booking_id }}</code></h3>
+                      <div class="small text-secondary">{{ b.created_at }}</div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body small">
+                    <div class="row g-3 align-items-center mb-3">
+                      <div class="col">
+                        <div><span class="text-secondary">Customer:</span> <strong>{{ b.customer_name or 'Guest' }}</strong> ({{ b.customer_email or 'N/A' }})</div>
+                        <div><span class="text-secondary">Movie:</span> <strong>{{ b.movie_title }}</strong></div>
+                        <div><span class="text-secondary">Venue:</span> {{ b.theatre }}, {{ b.city }}</div>
+                        <div><span class="text-secondary">Show:</span> {{ b.show_date }} · {{ b.show_time }}</div>
+                        <div><span class="text-secondary">Seats:</span> <strong class="text-warning">{{ b.seats|join(', ') }}</strong></div>
+                      </div>
+                      <div class="col-auto text-center">
+                        <div class="bg-white p-2 rounded-2 d-inline-block">
+                          <img src="{{ url_for('ticket_qr', booking_id=b.booking_id) }}" alt="QR Code" style="width: 88px; height: 88px;">
+                        </div>
+                        <div class="mt-1"><code>{{ b.qr_sig }}</code></div>
+                      </div>
+                    </div>
+
+                    <div class="p-2 rounded bg-black bg-opacity-50 border border-secondary border-opacity-25 mb-2">
+                      <div class="d-flex justify-content-between"><span>Tickets Subtotal</span><span>₹{{ b.ticket_subtotal }}</span></div>
+                      <div class="d-flex justify-content-between"><span>Snacks Subtotal</span><span>₹{{ b.snack_subtotal }}</span></div>
+                      {% if b.snacks %}
+                        <div class="text-secondary mt-1">
+                          {% for s in b.snacks %}{{ s.name }} × {{ s.qty }} (₹{{ s.line_total }}){% if not loop.last %}, {% endif %}{% endfor %}
+                        </div>
+                      {% endif %}
+                      <hr class="my-1 border-secondary border-opacity-25">
+                      <div class="d-flex justify-content-between fw-bold text-warning"><span>Grand Total</span><span>₹{{ b.total_price }}</span></div>
+                    </div>
+                    <div>
+                      QR Verification Status:
+                      {% if b.status == 'CONFIRMED' %}
+                        <span class="badge bg-success">VALID QR – READY FOR ENTRY</span>
+                      {% else %}
+                        <span class="badge bg-secondary">INVALID / CANCELLED</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="modal-footer border-secondary border-opacity-25">
+                    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('verify_ticket', booking_id=b.booking_id, sig=b.qr_sig) }}">Verify QR Page</a>
+                    <a class="btn btn-danger btn-sm" href="{{ url_for('ticket_pdf', booking_id=b.booking_id) }}">Download PDF</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-secondary py-4">No bookings match your filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

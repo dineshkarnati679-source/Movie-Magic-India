@@ -1,0 +1,95 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Theatres – Admin – Movie Magic{% endblock %}
+{% block admin_heading %}Manage Theatres Across India{% endblock %}
+
+{% block admin_body %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="filter-panel h-100">
+      <h2 class="h5 fw-bold mb-3"><span class="section-title-accent"></span>Filter by Indian City</h2>
+      <form method="get" class="d-flex gap-2 mb-2">
+        <select class="form-select" name="city" onchange="this.form.submit()">
+          {% for c in indian_cities %}
+          <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-purple-outline" type="submit">View</button>
+      </form>
+      <p class="small text-secondary mb-0">Total theatres in database across India: <strong class="text-white">{{ total_db_theatres }}</strong></p>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="filter-panel h-100">
+      <h2 class="h5 fw-bold mb-3"><span class="section-title-accent"></span>Add New Theatre</h2>
+      <form method="post" class="row g-2">
+        <input type="hidden" name="action" value="add">
+        <div class="col-md-4">
+          <select class="form-select form-select-sm" name="city">
+            {% for c in indian_cities %}
+            <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-5">
+          <input class="form-control form-control-sm" name="name" placeholder="Theatre name (e.g. IMAX Mall)" required>
+        </div>
+        <div class="col-md-3">
+          <input class="form-control form-control-sm" type="number" name="screens" value="6" min="1" max="30" placeholder="Screens">
+        </div>
+        <div class="col-md-5">
+          <input class="form-control form-control-sm" name="spec" value="4K Laser · Dolby Atmos" placeholder="Screen & audio">
+        </div>
+        <div class="col-md-4">
+          <input class="form-control form-control-sm" name="perk" value="Recliner Seats · M-Ticket" placeholder="Amenities">
+        </div>
+        <div class="col-md-3 d-grid">
+          <button class="btn btn-danger btn-sm fw-semibold" type="submit"><i class="bi bi-plus-circle me-1"></i>Add Theatre</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="filter-panel">
+  <h2 class="h5 fw-bold mb-3"><span class="section-title-accent"></span>Theatres in {{ selected_city }} ({{ theatres|length }})</h2>
+  <div class="d-flex flex-column gap-2">
+    {% for t in theatres %}
+    <div class="p-3 rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50">
+      <div class="row g-2 align-items-center">
+        <div class="col">
+          <form method="post" class="row g-2 align-items-center">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="city" value="{{ selected_city }}">
+            <input type="hidden" name="theatre_id" value="{{ t.theatre_id }}">
+            <div class="col-md-3">
+              <input class="form-control form-control-sm fw-bold" name="name" value="{{ t.name }}" required>
+            </div>
+            <div class="col-4 col-md-1">
+              <input class="form-control form-control-sm" type="number" name="screens" value="{{ t.screens }}" min="1" max="30" title="Screens">
+            </div>
+            <div class="col-8 col-md-3">
+              <input class="form-control form-control-sm" name="spec" value="{{ t.spec }}">
+            </div>
+            <div class="col-md-3">
+              <input class="form-control form-control-sm" name="perk" value="{{ t.perk }}">
+            </div>
+            <div class="col-auto ms-auto">
+              <button class="btn btn-purple-outline btn-sm" type="submit"><i class="bi bi-save me-1"></i>Save</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-auto">
+          <form method="post" onsubmit="return confirm('Remove {{ t.name }} from {{ selected_city }}?');">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="city" value="{{ selected_city }}">
+            <input type="hidden" name="theatre_id" value="{{ t.theatre_id }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete Theatre"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

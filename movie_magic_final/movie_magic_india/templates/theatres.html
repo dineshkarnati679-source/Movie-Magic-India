@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Theatres in {{ selected_city }} – Movie Magic{% endblock %}
+{% block content %}
+<section class="hero p-4 rounded-4 mb-4">
+  <p class="text-danger fw-bold mb-2 small text-uppercase">Cinemas Across India</p>
+  <h1 class="h2 fw-bold mb-1">Theatres in <span class="text-danger">{{ selected_city }}</span></h1>
+  <p class="text-light-emphasis mb-0">Explore multiplexes and screens in your city, then pick a movie and showtime.</p>
+</section>
+
+<form method="get" class="filter-panel row g-2 mb-4 align-items-center">
+  <div class="col-md-9">
+    <select class="form-select" name="city" aria-label="Select city">
+      {% for c in indian_cities %}
+      <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-grid">
+    <button class="btn btn-danger fw-semibold" type="submit"><i class="bi bi-geo-alt me-1"></i>Find Theatres</button>
+  </div>
+</form>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h4 mb-0">Cinema Halls · {{ selected_city }}</h2>
+  <span class="text-secondary small">{{ theatre_cards|length }} theatres listed</span>
+</div>
+
+<div class="row g-3 mb-5">
+  {% for t in theatre_cards %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card theatre-card h-100 p-3 d-flex flex-column">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div>
+          <h3 class="h5 fw-bold mb-1">{{ t.name }}</h3>
+          <p class="text-secondary small mb-0"><i class="bi bi-geo-alt text-danger me-1"></i>{{ selected_city }}, India</p>
+        </div>
+        <span class="badge bg-dark border border-secondary">{{ t.screens }} Screens</span>
+      </div>
+      <p class="small text-info-emphasis mb-1"><i class="bi bi-soundwave me-1"></i>{{ t.spec }}</p>
+      <p class="small text-secondary mb-3">{{ t.perk }}</p>
+      <div class="mt-auto d-flex gap-2">
+        <a class="btn btn-outline-light btn-sm flex-fill" href="{{ url_for('index', city=selected_city) }}">All Movies</a>
+        {% if now_playing %}
+        <a class="btn btn-danger btn-sm flex-fill" href="{{ url_for('book', movie_id=now_playing[loop.index0 % now_playing|length].movie_id, city=selected_city, theatre=t.name) }}">Book Show</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<h2 class="h5 mb-3">Popular Movies Playing in {{ selected_city }}</h2>
+<div class="row g-3">
+  {% for m in now_playing %}
+  <div class="col-6 col-md-4 col-lg-2">
+    <a href="{{ url_for('movie_detail', movie_id=m.movie_id, city=selected_city) }}" class="card movie-card h-100 text-decoration-none">
+      <div class="poster-wrap">
+        <img src="{{ m.poster }}" class="poster" alt="{{ m.title }}" loading="lazy">
+      </div>
+      <div class="card-body p-2">
+        <div class="small fw-semibold text-white text-truncate">{{ m.title }}</div>
+        <div class="small text-secondary">₹{{ m.price }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<p class="alert alert-secondary bg-dark text-secondary border-secondary mt-4 mb-0 small">
+  Academic demonstration note: cinema listings and amenities shown here are sample data for {{ selected_city }}.
+</p>
+{% endblock %}

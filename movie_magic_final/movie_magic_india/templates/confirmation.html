@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Digital Ticket {{ booking.booking_id }} – Movie Magic{% endblock %}
+{% block content %}
+<div class="digital-ticket mx-auto">
+  <div class="digital-ticket-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <div class="small text-white-50 fw-semibold text-uppercase" style="letter-spacing: 1.5px;">🎬 Movie Magic · India Edition</div>
+      <h1 class="h4 fw-bold text-white mb-0">
+        {% if booking.status == 'CANCELLED' %}Cancelled M-Ticket{% else %}Digital Movie Ticket{% endif %}
+      </h1>
+    </div>
+    <div class="text-md-end">
+      <span class="badge {% if booking.status == 'CANCELLED' %}bg-secondary{% else %}bg-success{% endif %} fs-6 px-3 py-2">{{ booking.status }}</span>
+    </div>
+  </div>
+
+  <div class="p-3 p-md-4">
+    <div class="row g-4 align-items-center">
+      {% if movie and movie.poster %}
+      <div class="col-4 col-sm-3">
+        <img src="{{ movie.poster }}" class="img-fluid rounded-3 border border-secondary shadow" alt="{{ booking.movie_title }}">
+      </div>
+      {% endif %}
+      <div class="col">
+        <div class="small text-secondary text-uppercase">Booking ID</div>
+        <div class="fs-5 fw-bold text-warning mb-2"><code>{{ booking.booking_id }}</code></div>
+        <h2 class="h3 fw-bold text-white mb-1">{{ booking.movie_title }}</h2>
+        {% if movie %}
+        <p class="small text-secondary mb-2">{{ movie.language }} · {{ movie.genre }}{% if movie.certificate %} · {{ movie.certificate }}{% endif %}</p>
+        {% endif %}
+        <p class="mb-0 text-light-emphasis">
+          <i class="bi bi-building text-danger me-1"></i><strong>{{ booking.theatre }}</strong> ·
+          <i class="bi bi-geo-alt text-danger me-1"></i>{{ booking.city }}
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-3 pt-3 border-top border-secondary border-opacity-25 small">
+      <div class="col-6 col-sm-4">
+        <span class="text-secondary d-block">Show Date</span>
+        <strong class="fs-6 text-white">{{ booking.show_date }}</strong>
+      </div>
+      <div class="col-6 col-sm-4">
+        <span class="text-secondary d-block">Show Time</span>
+        <strong class="fs-6 text-white">{{ booking.show_time }}</strong>
+      </div>
+      <div class="col-12 col-sm-4">
+        <span class="text-secondary d-block">Selected Seats ({{ booking.seats|length }})</span>
+        <div>
+          {% for s in booking.seats %}
+          <span class="selected-seat-pill">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="ticket-perforated my-4"></div>
+
+    <div class="row g-4 align-items-center">
+      <div class="col-md-7">
+        <div class="text-secondary text-uppercase small fw-bold mb-2" style="letter-spacing: 1px;">Bill Breakdown</div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span>Movie Tickets ({{ booking.seats|length }} × ₹{{ (booking.ticket_subtotal // booking.seats|length) if booking.seats else 180 }})</span>
+          <strong>₹{{ booking.ticket_subtotal }}</strong>
+        </div>
+
+        {% if booking.snacks %}
+          {% for s in booking.snacks %}
+          <div class="d-flex justify-content-between text-light-emphasis small mb-1">
+            <span>🍿 {{ s.name }} × {{ s.qty }}</span>
+            <span>₹{{ s.line_total }}</span>
+          </div>
+          {% endfor %}
+          <div class="d-flex justify-content-between border-top border-secondary border-opacity-25 pt-2 mt-2 small">
+            <span class="text-secondary">Snacks Subtotal</span>
+            <strong class="text-warning">₹{{ booking.snack_subtotal }}</strong>
+          </div>
+        {% else %}
+          <div class="d-flex justify-content-between text-secondary small mb-2">
+            <span>Ordered Snacks</span>
+            <span>₹0 (None)</span>
+          </div>
+        {% endif %}
+
+        <div class="booking-total mt-3 d-flex justify-content-between align-items-center py-2 px-3">
+          <span class="fw-bold text-white">Grand Total</span>
+          <strong class="fs-4 text-warning">₹{{ booking.total_price }}</strong>
+        </div>
+      </div>
+
+      <div class="col-md-5 text-center">
+        <div class="qr-frame mx-auto">
+          <img src="{{ url_for('ticket_qr', booking_id=booking.booking_id) }}"
+               alt="QR Code for {{ booking.booking_id }}"
+               width="150" height="150">
+        </div>
+        <div class="small text-secondary mt-2">Token: <code>{{ qr_sig }}</code></div>
+        <a class="btn btn-purple-outline btn-sm mt-2 no-print"
+           href="{{ url_for('verify_ticket', booking_id=booking.booking_id, sig=qr_sig) }}">
+          <i class="bi bi-qr-code-scan me-1"></i>Verify QR Ticket
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-center gap-2 mt-4 no-print">
+  <a class="btn btn-danger btn-lg px-4 fw-semibold" href="{{ url_for('ticket_pdf', booking_id=booking.booking_id) }}">
+    <i class="bi bi-file-earmark-pdf me-2"></i>Download PDF Ticket
+  </a>
+  <button class="btn btn-outline-light btn-lg" type="button" onclick="window.print()">
+    <i class="bi bi-printer me-1"></i>Print Ticket
+  </button>
+  <a class="btn btn-purple-outline btn-lg" href="{{ url_for('history') }}">
+    <i class="bi bi-clock-history me-1"></i>My Bookings
+  </a>
+  <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('index') }}">
+    <i class="bi bi-house-door me-1"></i>Return to Homepage
+  </a>
+</div>
+{% endblock %}

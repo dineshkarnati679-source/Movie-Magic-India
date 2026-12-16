@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}My Bookings – Movie Magic{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">My Bookings</h1>
+    <p class="text-secondary small mb-0">View your e-tickets or cancel upcoming reservations.</p>
+  </div>
+  <a class="btn btn-danger btn-sm" href="{{ url_for('index') }}"><i class="bi bi-film me-1"></i>Book More Movies</a>
+</div>
+
+{% for b in bookings %}
+<div class="card booking-card mb-3 p-3">
+  <div class="row g-3 align-items-center">
+    {% if b.poster %}
+    <div class="col-3 col-sm-2 col-md-1">
+      <img src="{{ b.poster }}" class="img-fluid rounded-3" alt="{{ b.movie_title }}">
+    </div>
+    {% endif %}
+    <div class="col">
+      <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-1">{{ b.movie_title }}</h2>
+          <p class="text-secondary small mb-1"><i class="bi bi-building me-1"></i>{{ b.theatre }} · {{ b.city }}</p>
+        </div>
+        <span class="badge {% if b.status == 'CONFIRMED' %}bg-success{% else %}bg-secondary{% endif %}">{{ b.status }}</span>
+      </div>
+      <div class="d-flex flex-wrap gap-3 small mt-2">
+        <span><i class="bi bi-calendar-event text-danger me-1"></i>{{ b.show_date }} · {{ b.show_time }}</span>
+        <span><i class="bi bi-grid-3x3-gap text-danger me-1"></i>Seats: <strong>{{ b.seats|join(", ") }}</strong></span>
+        <span><i class="bi bi-receipt text-danger me-1"></i>ID: <code>{{ b.booking_id }}</code></span>
+      </div>
+      {% if b.snacks %}
+      <div class="small text-warning mt-1">
+        🍿 Snacks: {% for s in b.snacks %}{{ s.name }} ×{{ s.qty }}{% if not loop.last %}, {% endif %}{% endfor %} (₹{{ b.snack_subtotal }})
+      </div>
+      {% endif %}
+    </div>
+    <div class="col-12 col-md-auto text-md-end d-flex flex-md-column justify-content-between align-items-center align-items-md-end gap-2">
+      <div class="fs-5 fw-bold">₹{{ b.total_price }}</div>
+      <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+        <a class="btn btn-outline-light btn-sm" href="{{ url_for('confirmation', booking_id=b.booking_id) }}">View Ticket</a>
+        <a class="btn btn-danger btn-sm" href="{{ url_for('ticket_pdf', booking_id=b.booking_id) }}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+        <a class="btn btn-purple-outline btn-sm" href="{{ url_for('verify_ticket', booking_id=b.booking_id, sig=b.qr_sig) }}">Verify QR</a>
+        {% if b.status == 'CONFIRMED' %}
+        <form method="post" action="{{ url_for('cancel_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Cancel booking {{ b.booking_id }} and release your seats?');">
+          <button class="btn btn-outline-danger btn-sm" type="submit">Cancel</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="filter-panel text-center py-5">
+  <p class="h5 mb-2">You have no bookings yet</p>
+  <p class="text-secondary mb-3">Explore Indian & Hollywood movies playing in your city and book your first ticket.</p>
+  <a class="btn btn-danger" href="{{ url_for('index') }}">Browse Movies</a>
+</div>
+{% endfor %}
+{% endblock %}

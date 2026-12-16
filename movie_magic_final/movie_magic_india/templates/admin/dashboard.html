@@ -1,0 +1,213 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Admin Dashboard – Movie Magic{% endblock %}
+{% block admin_heading %}Overview & Sales Analytics{% endblock %}
+
+{% block admin_body %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-film text-danger me-1"></i>Total Movies</div>
+      <div class="fs-2 fw-bold text-white">{{ stats.total_movies }}</div>
+      <a class="small text-decoration-none mt-auto" href="{{ url_for('admin.movies') }}">Manage catalogue →</a>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-building text-info me-1"></i>Total Theatres</div>
+      <div class="fs-2 fw-bold text-white">{{ stats.total_theatres }}</div>
+      <a class="small text-decoration-none mt-auto" href="{{ url_for('admin.theatres') }}">Manage theatres →</a>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-ticket-perforated text-success me-1"></i>Confirmed Bookings</div>
+      <div class="fs-2 fw-bold text-white">{{ stats.total_bookings }}</div>
+      <span class="small text-secondary">{{ stats.cancelled_bookings }} cancelled</span>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card theatre-card p-3 h-100">
+      <div class="small text-secondary mb-1"><i class="bi bi-currency-rupee text-warning me-1"></i>Total Revenue</div>
+      <div class="fs-2 fw-bold text-warning">₹{{ stats.total_revenue }}</div>
+      <span class="small text-light-emphasis">Tickets: ₹{{ stats.ticket_revenue }} · Snacks: ₹{{ stats.snack_revenue }}</span>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="filter-panel h-100">
+      <h2 class="h6 fw-bold mb-3"><span class="section-title-accent"></span>Ticket vs Snack Revenue</h2>
+      <div style="height: 240px;">
+        <canvas id="revenueSplitChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="filter-panel h-100">
+      <h2 class="h6 fw-bold mb-3"><span class="section-title-accent"></span>Revenue & Bookings by Show Date</h2>
+      <div style="height: 240px;">
+        <canvas id="dailyRevenueChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="filter-panel h-100">
+      <h2 class="h6 fw-bold mb-3"><span class="section-title-accent"></span>Top Movies by Revenue</h2>
+      <div style="height: 240px;">
+        <canvas id="topMoviesChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="filter-panel h-100">
+      <h2 class="h6 fw-bold mb-3"><span class="section-title-accent"></span>Snack Sales Revenue</h2>
+      <div style="height: 240px;">
+        <canvas id="snackSalesChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Customer Bookings -->
+<div class="filter-panel">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0"><span class="section-title-accent"></span>Recent Customer Bookings</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('admin.bookings') }}">View All Bookings →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle small mb-0">
+      <thead>
+        <tr>
+          <th>Booking ID</th>
+          <th>Customer</th>
+          <th>Movie</th>
+          <th>Theatre & City</th>
+          <th>Seats</th>
+          <th>Tickets</th>
+          <th>Snacks</th>
+          <th>Total</th>
+          <th>Status & QR</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in recent_bookings %}
+        <tr>
+          <td><code>{{ b.booking_id }}</code></td>
+          <td>{{ b.customer_name or 'Guest' }}<br><span class="text-secondary">{{ b.customer_email or '' }}</span></td>
+          <td><strong>{{ b.movie_title }}</strong><br><span class="text-secondary">{{ b.show_date }} · {{ b.show_time }}</span></td>
+          <td>{{ b.theatre }}<br><span class="text-secondary">{{ b.city }}</span></td>
+          <td>{{ b.seats|join(', ') }}</td>
+          <td>₹{{ b.ticket_subtotal }}</td>
+          <td>₹{{ b.snack_subtotal }}</td>
+          <td class="fw-bold text-warning">₹{{ b.total_price }}</td>
+          <td>
+            <span class="badge {% if b.status == 'CONFIRMED' %}bg-success{% else %}bg-secondary{% endif %}">{{ b.status }}</span>
+            <a class="d-block small mt-1" href="{{ url_for('verify_ticket', booking_id=b.booking_id, sig=b.qr_sig) }}">Verify QR</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-secondary py-4">No customer bookings yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (typeof Chart === "undefined") return;
+  const chartData = {{ chart_data | tojson }};
+  Chart.defaults.color = "#cbd5e1";
+  Chart.defaults.borderColor = "rgba(255,255,255,0.08)";
+
+  new Chart(document.getElementById("revenueSplitChart"), {
+    type: "doughnut",
+    data: {
+      labels: ["Ticket Sales (₹)", "Snack Sales (₹)"],
+      datasets: [{
+        data: chartData.revenue_split,
+        backgroundColor: ["#e50914", "#a855f7"],
+        borderColor: "#0e1018",
+        borderWidth: 2
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false }
+  });
+
+  new Chart(document.getElementById("dailyRevenueChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.daily_labels.length ? chartData.daily_labels : ["No Data"],
+      datasets: [
+        {
+          label: "Revenue (₹)",
+          data: chartData.daily_revenue.length ? chartData.daily_revenue : [0],
+          backgroundColor: "rgba(229, 9, 20, 0.78)",
+          borderColor: "#ff4d5a",
+          borderWidth: 1,
+          yAxisID: "y"
+        },
+        {
+          label: "Bookings",
+          data: chartData.daily_bookings.length ? chartData.daily_bookings : [0],
+          backgroundColor: "rgba(168, 85, 247, 0.78)",
+          borderColor: "#c084fc",
+          borderWidth: 1,
+          yAxisID: "y1"
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { beginAtZero: true, position: "left", ticks: { callback: v => "₹" + v } },
+        y1: { beginAtZero: true, position: "right", grid: { drawOnChartArea: false }, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+
+  new Chart(document.getElementById("topMoviesChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.top_movie_labels.length ? chartData.top_movie_labels : ["No Bookings"],
+      datasets: [{
+        label: "Revenue (₹)",
+        data: chartData.top_movie_revenue.length ? chartData.top_movie_revenue : [0],
+        backgroundColor: "rgba(168, 85, 247, 0.82)"
+      }]
+    },
+    options: {
+      indexAxis: "y",
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { x: { beginAtZero: true, ticks: { callback: v => "₹" + v } } }
+    }
+  });
+
+  new Chart(document.getElementById("snackSalesChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.snack_labels.length ? chartData.snack_labels : ["No Snack Orders"],
+      datasets: [{
+        label: "Snack Revenue (₹)",
+        data: chartData.snack_revenue.length ? chartData.snack_revenue : [0],
+        backgroundColor: "rgba(245, 197, 24, 0.82)"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { callback: v => "₹" + v } } }
+    }
+  });
+});
+</script>
+{% endblock %}

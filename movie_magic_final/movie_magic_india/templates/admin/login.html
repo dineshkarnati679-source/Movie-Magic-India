@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Admin Login – Movie Magic{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto my-4">
+  <div class="text-center mb-4">
+    <span class="badge hero-pill-badge px-3 py-2 mb-2">🛡️ ROLE-PROTECTED ACCESS</span>
+    <h1 class="h3 fw-bold mb-1">Admin Sign In</h1>
+    <p class="text-secondary small mb-0">Sign in with an administrator account to manage movies, theatres, seats, snacks, and bookings.</p>
+  </div>
+
+  <form method="post">
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+    <label class="form-label" for="adminEmail">Admin Email</label>
+    <input class="form-control mb-3" id="adminEmail" type="email" name="email" placeholder="admin@moviemagic.in" required>
+
+    <label class="form-label" for="adminPassword">Password</label>
+    <div class="input-group mb-4">
+      <input class="form-control" id="adminPassword" type="password" name="password" placeholder="Enter admin password" required>
+      <button class="btn btn-outline-secondary" type="button" data-toggle-password="adminPassword" aria-label="Toggle password visibility">
+        <i class="bi bi-eye"></i>
+      </button>
+    </div>
+
+    <button class="btn btn-danger w-100 py-2 fw-semibold" type="submit">
+      <i class="bi bi-shield-lock me-2"></i>Login to Admin Dashboard
+    </button>
+  </form>
+
+  <div class="mt-4 p-3 rounded-3 bg-dark border border-secondary border-opacity-25 small text-secondary">
+    <div class="fw-semibold text-light mb-1">Academic Demo Admin Credentials:</div>
+    <div>Email: <code>admin@moviemagic.in</code> · Password: <code>Admin@1234</code></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} – Movie Magic{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a class="text-secondary text-decoration-none small" href="{{ url_for('index', city=selected_city) }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to Movies
+  </a>
+</div>
+
+<div class="row g-4 align-items-start mb-5">
+  <div class="col-md-4 col-lg-3">
+    <img class="img-fluid rounded-4 detail-poster"
+         src="{{ movie.poster or ('/static/posters/' ~ movie.movie_id ~ '.jpg') }}"
+         alt="{{ movie.title }}"
+         onerror="this.onerror=null;this.src='https://placehold.co/400x600/111827/ffffff?text={{ movie.title|urlencode }}';">
+  </div>
+  <div class="col-md-8 col-lg-9">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+      <span class="badge bg-danger">{{ movie.industry }}</span>
+      <span class="badge bg-secondary">{{ movie.genre }}</span>
+      <span class="badge bg-dark border border-secondary">{{ movie.language }}</span>
+      {% if movie.certificate %}<span class="badge bg-dark border border-secondary">{{ movie.certificate }}</span>{% endif %}
+      {% if movie.rating %}<span class="badge bg-warning text-dark fw-bold">★ {{ movie.rating }}/10</span>{% endif %}
+    </div>
+    <h1 class="display-6 fw-bold mb-2">{{ movie.title }}</h1>
+    <p class="text-secondary mb-3">
+      {% if movie.release_date %}Release: <strong class="text-light">{{ movie.release_date }}</strong> · {% elif movie.year %}{{ movie.year }} · {% endif %}
+      {% if movie.duration %}{{ movie.duration }} · {% endif %}
+      Showing in <strong class="text-white">{{ selected_city }}</strong>
+    </p>
+    <p class="lead fs-6 text-light-emphasis mb-3">{{ movie.description }}</p>
+    {% if movie.director %}
+    <p class="small text-secondary mb-1"><strong class="text-light">Director:</strong> {{ movie.director }}</p>
+    {% endif %}
+    {% if movie.cast %}
+    <p class="small text-secondary mb-3"><strong class="text-light">Cast:</strong> {{ movie.cast }}</p>
+    {% endif %}
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+      <div class="booking-total py-2 px-3">
+        <span class="text-secondary small">Ticket Price:</span>
+        <strong class="fs-5 text-white ms-1">₹{{ movie.price }}</strong>
+        <span class="text-secondary small">/ seat</span>
+      </div>
+      <a class="btn btn-danger btn-lg px-4 fw-semibold"
+         href="{{ url_for('book', movie_id=movie.movie_id, city=selected_city) }}">
+        <i class="bi bi-ticket-perforated me-2"></i>Select Seats
+      </a>
+    </div>
+
+    <div class="filter-panel">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h5 mb-0">Showtimes in {{ selected_city }}</h2>
+        <form method="get" class="d-flex align-items-center gap-2">
+          <label class="small text-secondary mb-0" for="movieCitySelect">City:</label>
+          <select id="movieCitySelect" name="city" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for c in indian_cities %}
+            <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <div class="d-flex flex-column gap-3">
+        {% for t in city_theatres %}
+        <div class="p-3 rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <strong class="text-white">{{ t.name }}</strong>
+              <span class="small text-secondary ms-2">{{ t.spec }}</span>
+            </div>
+            <span class="small text-secondary">{{ selected_city }}</span>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for st in movie.showtimes %}
+            <a class="showtime-chip"
+               href="{{ url_for('book', movie_id=movie.movie_id, city=selected_city, theatre=t.name, show_date=today_str, show_time=st) }}">
+              {{ st }}
+            </a>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if related %}
+<h2 class="h5 mb-3">More {{ movie.industry }} Movies</h2>
+<div class="row g-3">
+  {% for rm in related %}
+  <div class="col-6 col-md-3">
+    <a href="{{ url_for('movie_detail', movie_id=rm.movie_id, city=selected_city) }}" class="card movie-card h-100 text-decoration-none">
+      <div class="poster-wrap">
+        <img src="{{ rm.poster }}" class="poster" alt="{{ rm.title }}" loading="lazy">
+      </div>
+      <div class="card-body p-2">
+        <div class="fw-semibold text-white text-truncate">{{ rm.title }}</div>
+        <div class="small text-secondary">{{ rm.genre }} · ₹{{ rm.price }}</div>
+      </div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

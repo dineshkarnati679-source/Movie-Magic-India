@@ -1,0 +1,87 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Snacks & Prices – Admin – Movie Magic{% endblock %}
+{% block admin_heading %}Manage Snacks & Concession Prices{% endblock %}
+
+{% block admin_body %}
+<div class="filter-panel mb-4">
+  <h2 class="h5 fw-bold mb-3"><span class="section-title-accent"></span>Add New Snack Item</h2>
+  <form method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+    <input type="hidden" name="action" value="add">
+    <div class="col-md-3">
+      <label class="form-label small text-secondary">Snack Name *</label>
+      <input class="form-control form-control-sm" name="name" placeholder="e.g. Cheese Caramel Tub" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Price (₹) *</label>
+      <input class="form-control form-control-sm" type="number" name="price" value="150" min="1" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Tag</label>
+      <input class="form-control form-control-sm" name="tag" value="Fresh Cinema Snack">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Image URL</label>
+      <input class="form-control form-control-sm" name="image" placeholder="/static/snacks/...">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-secondary">Or Upload Image</label>
+      <input class="form-control form-control-sm" type="file" name="image_file" accept=".jpg,.jpeg,.png,.webp">
+    </div>
+    <div class="col-md-1 d-grid">
+      <button class="btn btn-danger btn-sm fw-semibold" type="submit">Add</button>
+    </div>
+  </form>
+</div>
+
+<div class="filter-panel">
+  <h2 class="h5 fw-bold mb-3"><span class="section-title-accent"></span>Current Snacks Menu ({{ snacks|length }})</h2>
+  <div class="d-flex flex-column gap-3">
+    {% for s in snacks %}
+    <div class="p-3 rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50">
+      <div class="row g-3 align-items-center">
+        <div class="col-auto">
+          <img src="{{ s.image }}" alt="{{ s.name }}" class="rounded-2 border border-secondary" style="width: 72px; height: 54px; object-fit: cover;">
+        </div>
+        <div class="col">
+          <form method="post" enctype="multipart/form-data" class="row g-2 align-items-center">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="snack_id" value="{{ s.snack_id }}">
+            <div class="col-md-3">
+              <input class="form-control form-control-sm fw-bold" name="name" value="{{ s.name }}" required>
+            </div>
+            <div class="col-4 col-md-1">
+              <input class="form-control form-control-sm" type="number" name="price" value="{{ s.price }}" min="1" required>
+            </div>
+            <div class="col-8 col-md-2">
+              <input class="form-control form-control-sm" name="tag" value="{{ s.tag }}">
+            </div>
+            <div class="col-md-2">
+              <input class="form-control form-control-sm" name="image" value="{{ s.image }}">
+            </div>
+            <div class="col-md-2">
+              <input class="form-control form-control-sm" type="file" name="image_file" accept=".jpg,.jpeg,.png,.webp">
+            </div>
+            <div class="col-auto">
+              <select class="form-select form-select-sm" name="active">
+                <option value="1" {% if s.active == 1 %}selected{% endif %}>Active</option>
+                <option value="0" {% if s.active == 0 %}selected{% endif %}>Hidden</option>
+              </select>
+            </div>
+            <div class="col-auto ms-auto">
+              <button class="btn btn-purple-outline btn-sm" type="submit"><i class="bi bi-save me-1"></i>Save</button>
+            </div>
+          </form>
+        </div>
+        <div class="col-auto">
+          <form method="post" onsubmit="return confirm('Remove {{ s.name }}?');">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="snack_id" value="{{ s.snack_id }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete Snack"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

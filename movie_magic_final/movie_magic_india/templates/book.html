@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Select Seats – {{ movie.title }} – Movie Magic{% endblock %}
+{% block content %}
+<div class="mb-3">
+  <a class="text-secondary text-decoration-none small" href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city) }}">
+    <i class="bi bi-arrow-left me-1"></i>Back to {{ movie.title }}
+  </a>
+</div>
+
+<div class="filter-panel mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if movie.poster %}
+      <img src="{{ movie.poster }}" alt="{{ movie.title }}" class="rounded-3 border border-secondary" style="width: 58px; height: 84px; object-fit: cover;">
+      {% endif %}
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <span class="badge hero-pill-badge">{{ movie.industry }}</span>
+          <span class="badge bg-dark border border-secondary">{{ movie.language }}</span>
+          <span class="badge bg-dark border border-secondary">{{ movie.genre }}</span>
+        </div>
+        <h1 class="h4 fw-bold mb-0">{{ movie.title }}</h1>
+      </div>
+    </div>
+    <div class="text-md-end">
+      <span class="text-secondary small d-block">Ticket Price</span>
+      <strong class="fs-4 text-white">₹{{ seat_price }}</strong>
+      <span class="text-secondary small">/ seat</span>
+    </div>
+  </div>
+</div>
+
+<form method="post" id="bookingForm" data-movie-id="{{ movie.movie_id }}" data-price="{{ seat_price }}">
+  <div class="filter-panel mb-4">
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label small text-secondary" for="citySelect">City</label>
+        <select class="form-select" name="city" id="citySelect">
+          {% for c in indian_cities %}
+          <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary" for="theatreSelect">Theatre</label>
+        <select class="form-select" name="theatre" id="theatreSelect">
+          {% for t in city_theatres %}
+          <option value="{{ t }}" {% if t == selected_theatre %}selected{% endif %}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary" for="showDate">Show Date</label>
+        <input class="form-control" type="date" name="show_date" id="showDate" value="{{ selected_date }}" min="{{ today_str }}" required>
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <span class="small text-secondary d-block mb-2">Quick Date Select</span>
+      <div class="category-pills">
+        {% for d in quick_dates %}
+        <button type="button" class="filter-pill date-chip {% if d.value == selected_date %}active{% endif %}" data-date="{{ d.value }}">
+          {{ d.label }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <span class="small text-secondary d-block mb-2">Select Showtime</span>
+      <div class="d-flex flex-wrap gap-2">
+        {% for t in movie.showtimes %}
+        <label class="mb-0">
+          <input type="radio" class="btn-check" name="show_time" id="show_{{ loop.index }}" value="{{ t }}" {% if t == selected_time %}checked{% endif %}>
+          <span class="btn btn-outline-success btn-sm px-3 fw-semibold">{{ t }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="filter-panel mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <h2 class="h5 fw-bold mb-0"><span class="section-title-accent"></span>Select Your Seats (Rows A–J)</h2>
+      <div class="small text-secondary">
+        Available: <strong id="availCount" class="text-success">{{ (seat_rows|length * seats_per_row) - booked_seats|length }}</strong> ·
+        Booked: <strong id="bookedCount" class="text-secondary">{{ booked_seats|length }}</strong>
+      </div>
+    </div>
+
+    <div class="screen-label">CINEMA SCREEN THIS WAY</div>
+
+    <div class="seat-grid-wrapper">
+      <div class="seat-grid">
+        {% for row in seat_rows %}
+        <div class="seat-row">
+          <span class="row-label">{{ row }}</span>
+          {% for n in range(1, seats_per_row + 1) %}
+            {% set code = row ~ n %}
+            {% if n == 6 %}<span class="seat-aisle"></span>{% endif %}
+            <label class="seat" title="{% if code in booked_seats %}Seat {{ code }} (Booked){% else %}Seat {{ code }} (Available - ₹{{ seat_price }}){% endif %}">
+              <input type="checkbox" id="seat-{{ code }}" name="seats" value="{{ code }}" data-seat-id="{{ code }}" {% if code in booked_seats %}disabled{% endif %}>
+              <span>{{ code }}</span>
+            </label>
+          {% endfor %}
+          <span class="row-label">{{ row }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-center gap-4 flex-wrap mt-4 pt-3 border-top border-secondary border-opacity-25 small">
+      <span><span class="seat-legend-box legend-avail"></span>Available (Green)</span>
+      <span><span class="seat-legend-box legend-selected"></span>Selected (Red)</span>
+      <span><span class="seat-legend-box legend-booked"></span>Already Booked (Grey)</span>
+    </div>
+  </div>
+
+  <div class="booking-total d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+      <div class="small text-secondary mb-1">
+        Selected Seat Numbers:
+        <span id="selectedSeatsList" class="text-white fw-semibold">None</span>
+      </div>
+      <div class="fs-5">
+        Seats Selected: <strong id="seatCount">0</strong> × ₹{{ seat_price }} =
+        <strong id="totalPrice" class="text-danger fs-4">₹0</strong>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-purple-outline btn-lg" href="{{ url_for('index') }}">Home</a>
+      <button class="btn btn-danger btn-lg px-5 fw-semibold" id="confirmBookingBtn" type="submit">
+        <i class="bi bi-cup-straw me-2"></i>Continue to Snacks
+      </button>
+    </div>
+  </div>
+</form>
+{% endblock %}

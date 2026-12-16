@@ -1,0 +1,93 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Seats – Admin – Movie Magic{% endblock %}
+{% block admin_heading %}Manage Available & Booked Seats{% endblock %}
+
+{% block admin_body %}
+<form method="get" class="filter-panel mb-4 row g-2 align-items-end">
+  <div class="col-md-3">
+    <label class="form-label small text-secondary">Movie</label>
+    <select class="form-select form-select-sm" name="movie_id" onchange="this.form.submit()">
+      {% for m in movies %}
+      <option value="{{ m.movie_id }}" {% if m.movie_id == movie.movie_id %}selected{% endif %}>{{ m.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-secondary">City</label>
+    <select class="form-select form-select-sm" name="city" onchange="this.form.submit()">
+      {% for c in indian_cities %}
+      <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small text-secondary">Theatre</label>
+    <select class="form-select form-select-sm" name="theatre" onchange="this.form.submit()">
+      {% for t in city_theatres %}
+      <option value="{{ t }}" {% if t == selected_theatre %}selected{% endif %}>{{ t }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-secondary">Show Date</label>
+    <input class="form-control form-control-sm" type="date" name="show_date" value="{{ selected_date }}" onchange="this.form.submit()">
+  </div>
+  <div class="col-md-2">
+    <label class="form-label small text-secondary">Showtime</label>
+    <select class="form-select form-select-sm" name="show_time" onchange="this.form.submit()">
+      {% for st in movie.showtimes %}
+      <option value="{{ st }}" {% if st == selected_time %}selected{% endif %}>{{ st }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+<form method="post" class="filter-panel">
+  <input type="hidden" name="movie_id" value="{{ movie.movie_id }}">
+  <input type="hidden" name="city" value="{{ selected_city }}">
+  <input type="hidden" name="theatre" value="{{ selected_theatre }}">
+  <input type="hidden" name="show_date" value="{{ selected_date }}">
+  <input type="hidden" name="show_time" value="{{ selected_time }}">
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0">{{ movie.title }} · {{ selected_theatre }} ({{ selected_city }})</h2>
+      <div class="small text-secondary">{{ selected_date }} · {{ selected_time }} · Available: <strong class="text-success">{{ 100 - booked_seats|length }}</strong> · Booked/Blocked: <strong class="text-warning">{{ booked_seats|length }}</strong></div>
+    </div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-danger btn-sm fw-semibold" type="submit" name="action" value="block">
+        <i class="bi bi-lock me-1"></i>Block Selected Seats
+      </button>
+      <button class="btn btn-purple-outline btn-sm fw-semibold" type="submit" name="action" value="release">
+        <i class="bi bi-unlock me-1"></i>Release Selected Seats
+      </button>
+    </div>
+  </div>
+
+  <div class="screen-label">CINEMA SCREEN THIS WAY</div>
+  <div class="seat-grid-wrapper">
+    <div class="seat-grid">
+      {% for row in seat_rows %}
+      <div class="seat-row">
+        <span class="row-label">{{ row }}</span>
+        {% for n in range(1, seats_per_row + 1) %}
+          {% set code = row ~ n %}
+          {% if n == 6 %}<span class="seat-aisle"></span>{% endif %}
+          <label class="seat admin-seat {% if code in booked_seats %}is-booked{% endif %}" title="{{ code }} ({% if code in booked_seats %}Booked/Blocked{% else %}Available{% endif %})">
+            <input type="checkbox" name="seats" value="{{ code }}">
+            <span>{{ code }}</span>
+          </label>
+        {% endfor %}
+        <span class="row-label">{{ row }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="d-flex justify-content-center gap-4 flex-wrap mt-4 pt-3 border-top border-secondary border-opacity-25 small">
+    <span><span class="seat-legend-box legend-avail"></span>Available</span>
+    <span><span class="seat-legend-box legend-booked"></span>Currently Booked/Blocked</span>
+    <span><span class="seat-legend-box legend-selected"></span>Checked for Admin Action</span>
+  </div>
+</form>
+{% endblock %}

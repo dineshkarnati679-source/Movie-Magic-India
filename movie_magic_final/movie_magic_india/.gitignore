@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+# Local application data
+movie_magic.db
+*.sqlite3
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db

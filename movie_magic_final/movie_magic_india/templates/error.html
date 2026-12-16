@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} – {{ title }} – Movie Magic{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto text-center my-5">
+  <div class="display-3 fw-bold text-danger mb-2">{{ code }}</div>
+  <h1 class="h3 mb-2">{{ title }}</h1>
+  <p class="text-secondary mb-4">{{ message }}</p>
+  <a class="btn btn-danger" href="{{ url_for('index') }}">Back to Movies</a>
+</div>
+{% endblock %}

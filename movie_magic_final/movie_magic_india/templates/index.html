@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% block title %}Movie Magic – Book Movie Tickets Across India{% endblock %}
+
+{% macro render_card(movie) %}
+<div class="card movie-card h-100">
+  <a href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or movie.city) }}" class="poster-wrap d-block">
+    <img src="{{ movie.poster or ('/static/posters/' ~ movie.movie_id ~ '.jpg') }}"
+         class="poster"
+         alt="{{ movie.title }}"
+         loading="lazy"
+         onerror="this.onerror=null;this.src='https://placehold.co/400x600/111827/ffffff?text={{ movie.title|urlencode }}';">
+    <span class="poster-badge-top">{{ movie.language }}</span>
+    {% if movie.rating %}
+    <span class="poster-rating">★ {{ movie.rating }}</span>
+    {% endif %}
+  </a>
+  <div class="card-body d-flex flex-column p-3">
+    <div class="d-flex justify-content-between align-items-center gap-1 mb-1">
+      <span class="badge bg-dark border border-secondary text-light small">{{ movie.genre }}</span>
+      <span class="text-secondary small">
+        {% if movie.release_date or movie.year %}<i class="bi bi-calendar3 me-1 text-danger"></i>{{ movie.release_date or movie.year }}{% endif %}
+        {% if movie.certificate %} · {{ movie.certificate }}{% endif %}
+      </span>
+    </div>
+    <h3 class="h6 card-title fw-bold mb-1 text-truncate" title="{{ movie.title }}">
+      <a class="text-white text-decoration-none" href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or movie.city) }}">{{ movie.title }}</a>
+    </h3>
+    <p class="text-secondary small mb-3">
+      {{ selected_city or movie.city }} · <strong class="text-light">₹{{ movie.price }}</strong>
+    </p>
+    <div class="mt-auto d-flex gap-2">
+      <a class="btn btn-danger btn-sm flex-fill fw-semibold"
+         href="{{ url_for('book', movie_id=movie.movie_id, city=selected_city or movie.city) }}">
+        Book Tickets
+      </a>
+      <a class="btn btn-purple-outline btn-sm" title="Movie Details"
+         href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city or movie.city) }}">
+        <i class="bi bi-info-circle"></i>
+      </a>
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% block content %}
+<!-- Cinematic Hero Banner Carousel -->
+<section class="hero-showcase mb-4">
+  <div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="4800">
+    <div class="carousel-indicators">
+      {% for hm in hero_movies %}
+      <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ loop.index0 }}" class="{% if loop.first %}active{% endif %}" aria-label="Slide {{ loop.index }}"></button>
+      {% endfor %}
+    </div>
+    <div class="carousel-inner">
+      {% for hm in hero_movies %}
+      {% set outer_idx = loop.index0 %}
+      <div class="carousel-item {% if loop.first %}active{% endif %}">
+        <div class="hero-slide">
+          <img class="hero-bg-img" src="{{ hm.poster }}" alt="" aria-hidden="true">
+          <div class="hero-overlay"></div>
+          <div class="row align-items-center g-4 w-100 hero-content">
+            <div class="col-lg-8">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="badge hero-pill-badge px-3 py-2">🔥 IN CINEMAS NOW</span>
+                <span class="badge bg-dark bg-opacity-75 border border-secondary px-3 py-2">{{ hm.industry }} · {{ hm.language }}</span>
+                {% if hm.year %}<span class="badge bg-dark bg-opacity-75 border border-secondary px-2 py-2">{{ hm.year }}</span>{% endif %}
+                {% if hm.rating %}<span class="badge bg-warning text-dark fw-bold px-2 py-2">★ {{ hm.rating }}/10</span>{% endif %}
+              </div>
+              <h1 class="display-5 fw-bold text-white mb-2">{{ hm.title }}</h1>
+              <p class="text-light-emphasis mb-2">
+                {{ hm.genre }}{% if hm.duration %} · {{ hm.duration }}{% endif %}{% if hm.cast %} · <span class="text-white-50">{{ hm.cast }}</span>{% endif %}
+              </p>
+              <p class="text-light mb-4" style="max-width: 620px;">{{ hm.description }}</p>
+              <div class="d-flex flex-wrap gap-3">
+                <a class="btn btn-danger btn-lg px-4 fw-semibold" href="#movies-section">
+                  <i class="bi bi-compass me-2"></i>Explore Movies
+                </a>
+                <a class="btn btn-purple-outline btn-lg px-4 fw-semibold"
+                   href="{{ url_for('book', movie_id=hm.movie_id, city=selected_city or hm.city) }}">
+                  <i class="bi bi-ticket-perforated me-2"></i>Book Tickets
+                </a>
+              </div>
+              <div class="hero-mini-strip d-none d-md-flex">
+                {% for thumb in hero_movies %}
+                <button type="button"
+                        class="hero-mini-btn {% if loop.index0 == outer_idx %}active{% endif %}"
+                        data-bs-target="#heroCarousel"
+                        data-bs-slide-to="{{ loop.index0 }}"
+                        title="{{ thumb.title }}">
+                  <img src="{{ thumb.poster }}" alt="{{ thumb.title }}">
+                </button>
+                {% endfor %}
+              </div>
+            </div>
+            <div class="col-lg-4 d-none d-lg-flex justify-content-end">
+              <a href="{{ url_for('movie_detail', movie_id=hm.movie_id, city=selected_city or hm.city) }}">
+                <img class="hero-spotlight-poster" src="{{ hm.poster }}" alt="{{ hm.title }}">
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="Previous slide">
+      <span class="carousel-control-prev-icon"></span>
+    </button>
+    <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="Next slide">
+      <span class="carousel-control-next-icon"></span>
+    </button>
+  </div>
+</section>
+
+<!-- Search, City & Category Filter Bar -->
+<div class="filter-panel mb-5">
+  <form class="row g-2 align-items-center" method="get" action="{{ url_for('index') }}#movies-section">
+    <div class="col-12 col-md-6 col-lg-4">
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-danger"><i class="bi bi-search"></i></span>
+        <input class="form-control" name="q" placeholder="Search movies, actors, languages..." value="{{ q }}">
+      </div>
+    </div>
+    <div class="col-6 col-md-6 col-lg-2">
+      <select class="form-select" name="city" aria-label="Filter by city">
+        <option value="">All Indian cities</option>
+        {% for c in indian_cities %}
+        <option value="{{ c }}" {% if selected_city == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <select class="form-select" name="industry" aria-label="Filter by industry">
+        <option value="">All Industries</option>
+        <option value="Indian" {% if selected_industry == "Indian" %}selected{% endif %}>Indian Cinema</option>
+        {% for ind in industries %}
+        <option value="{{ ind }}" {% if selected_industry == ind %}selected{% endif %}>{{ ind }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <select class="form-select" name="genre" aria-label="Filter by genre">
+        <option value="">All genres</option>
+        {% for g in genres %}
+        <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2 d-grid">
+      <button class="btn btn-danger fw-semibold" type="submit"><i class="bi bi-funnel me-1"></i>Find Movies</button>
+    </div>
+  </form>
+
+  <div class="category-pills mt-3 pt-3 border-top border-secondary border-opacity-25">
+    <a class="filter-pill {% if not selected_industry and not selected_genre and not selected_language and not selected_latest and not q %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city) }}">All ({{ total_movies }})</a>
+    <a class="filter-pill {% if selected_industry == 'Indian' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, industry='Indian', genre=selected_genre, q=q) }}#movies-section">🇮🇳 Indian Cinema</a>
+    <a class="filter-pill {% if selected_language == 'Telugu' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, language='Telugu') }}#movies-section">🔥 Telugu</a>
+    <a class="filter-pill {% if selected_language == 'Hindi' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, language='Hindi') }}#movies-section">🎞️ Bollywood</a>
+    <a class="filter-pill {% if selected_language == 'Tamil' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, language='Tamil') }}#movies-section">🎭 Tamil</a>
+    <a class="filter-pill {% if selected_language == 'Malayalam' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, language='Malayalam') }}#movies-section">🌴 Malayalam</a>
+    <a class="filter-pill {% if selected_industry == 'Hollywood' %}active{% endif %}"
+       href="{{ url_for('index', city=selected_city, industry='Hollywood', genre=selected_genre, q=q) }}#movies-section">🎬 Hollywood</a>
+    {% for lang in languages %}
+      {% if lang not in ['Telugu', 'Hindi', 'Tamil', 'Malayalam'] %}
+      <a class="filter-pill {% if selected_language == lang %}active{% endif %}"
+         href="{{ url_for('index', city=selected_city, language=lang) }}#movies-section">{{ lang }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if q or selected_city or selected_genre or selected_industry or selected_language or selected_latest %}
+    <a class="filter-pill text-danger border-danger" href="{{ url_for('index', city='') }}">✕ Clear All</a>
+    {% endif %}
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-2 border-top border-secondary border-opacity-10 small">
+    <span class="text-secondary"><i class="bi bi-geo-alt text-danger me-1"></i>Popular Cities:</span>
+    {% for pc in popular_cities %}
+    <a class="badge text-decoration-none {% if selected_city == pc %}bg-danger text-white{% else %}bg-dark border border-secondary text-light{% endif %} px-2 py-1"
+       href="{{ url_for('index', city=pc, industry=selected_industry, language=selected_language, genre=selected_genre, q=q) }}">
+      {{ 'Bangalore' if pc == 'Bengaluru' else pc }}
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if not is_filtered %}
+<!-- Dedicated Language & Industry Movie Sections -->
+<section class="mb-5" id="section-telugu">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0"><span class="section-title-accent"></span>Telugu / Tollywood Movies</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('index', city=selected_city, language='Telugu') }}#movies-section">See All →</a>
+  </div>
+  <div class="shelf-wrapper">
+    <button type="button" class="shelf-nav-btn shelf-nav-prev" data-shelf-scroll="shelfTelugu" data-dir="-1" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="movie-shelf" id="shelfTelugu">
+      {% for movie in telugu_movies %}
+      <div class="shelf-item">{{ render_card(movie) }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="shelf-nav-btn shelf-nav-next" data-shelf-scroll="shelfTelugu" data-dir="1" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</section>
+
+<section class="mb-5" id="section-bollywood">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0"><span class="section-title-accent"></span>Bollywood Movies (Hindi)</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('index', city=selected_city, language='Hindi') }}#movies-section">See All →</a>
+  </div>
+  <div class="shelf-wrapper">
+    <button type="button" class="shelf-nav-btn shelf-nav-prev" data-shelf-scroll="shelfBollywood" data-dir="-1" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="movie-shelf" id="shelfBollywood">
+      {% for movie in bollywood_movies %}
+      <div class="shelf-item">{{ render_card(movie) }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="shelf-nav-btn shelf-nav-next" data-shelf-scroll="shelfBollywood" data-dir="1" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</section>
+
+<section class="mb-5" id="section-tamil">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0"><span class="section-title-accent"></span>Tamil / Kollywood Movies</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('index', city=selected_city, language='Tamil') }}#movies-section">See All →</a>
+  </div>
+  <div class="shelf-wrapper">
+    <button type="button" class="shelf-nav-btn shelf-nav-prev" data-shelf-scroll="shelfTamil" data-dir="-1" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="movie-shelf" id="shelfTamil">
+      {% for movie in tamil_movies %}
+      <div class="shelf-item">{{ render_card(movie) }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="shelf-nav-btn shelf-nav-next" data-shelf-scroll="shelfTamil" data-dir="1" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</section>
+
+<section class="mb-5" id="section-malayalam">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0"><span class="section-title-accent"></span>Malayalam Movies</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('index', city=selected_city, language='Malayalam') }}#movies-section">See All →</a>
+  </div>
+  <div class="shelf-wrapper">
+    <button type="button" class="shelf-nav-btn shelf-nav-prev" data-shelf-scroll="shelfMalayalam" data-dir="-1" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="movie-shelf" id="shelfMalayalam">
+      {% for movie in malayalam_movies %}
+      <div class="shelf-item">{{ render_card(movie) }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="shelf-nav-btn shelf-nav-next" data-shelf-scroll="shelfMalayalam" data-dir="1" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</section>
+
+<section class="mb-5" id="section-hollywood">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0"><span class="section-title-accent"></span>Hollywood Movies</h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('index', city=selected_city, industry='Hollywood') }}#movies-section">See All →</a>
+  </div>
+  <div class="shelf-wrapper">
+    <button type="button" class="shelf-nav-btn shelf-nav-prev" data-shelf-scroll="shelfHollywood" data-dir="-1" aria-label="Scroll left"><i class="bi bi-chevron-left"></i></button>
+    <div class="movie-shelf" id="shelfHollywood">
+      {% for movie in hollywood_movies %}
+      <div class="shelf-item">{{ render_card(movie) }}</div>
+      {% endfor %}
+    </div>
+    <button type="button" class="shelf-nav-btn shelf-nav-next" data-shelf-scroll="shelfHollywood" data-dir="1" aria-label="Scroll right"><i class="bi bi-chevron-right"></i></button>
+  </div>
+</section>
+{% endif %}
+
+<!-- Popular Theatres Section -->
+<section class="mb-5" id="theatres-showcase">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0">
+      <span class="section-title-accent"></span>
+      Popular Theatres in <span class="text-danger">{{ selected_city or 'Hyderabad' }}</span>
+    </h2>
+    <a class="btn btn-purple-outline btn-sm" href="{{ url_for('theatres', city=selected_city or 'Hyderabad') }}">All Theatres →</a>
+  </div>
+  <div class="row g-3">
+    {% for t in popular_theatres %}
+    <div class="col-md-6 col-lg-4">
+      <div class="card theatre-card h-100 p-3 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+          <h3 class="h6 fw-bold mb-0">{{ t.name }}</h3>
+          <span class="badge hero-pill-badge">{{ t.screens }} Screens</span>
+        </div>
+        <p class="small text-secondary mb-1"><i class="bi bi-geo-alt text-danger me-1"></i>{{ t.city }}</p>
+        <p class="small text-light-emphasis mb-3">{{ t.spec }} · {{ t.perk }}</p>
+        <div class="mt-auto d-flex gap-2">
+          <a class="btn btn-outline-light btn-sm flex-fill" href="{{ url_for('theatres', city=t.city) }}">Showtimes</a>
+          {% if movies %}
+          <a class="btn btn-danger btn-sm flex-fill" href="{{ url_for('book', movie_id=movies[loop.index0 % movies|length].movie_id, city=t.city, theatre=t.name) }}">Book Tickets</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Complete Filterable Movie Grid -->
+<section id="movies-section">
+  <div class="section-heading">
+    <h2 class="h4 fw-bold mb-0">
+      <span class="section-title-accent"></span>
+      Now Showing
+      {% if selected_city %}<span class="text-danger">in {{ selected_city }}</span>{% endif %}
+    </h2>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      {% if q %}<span class="badge hero-pill-badge">Search: "{{ q }}"</span>{% endif %}
+      {% if selected_industry %}<span class="badge hero-pill-badge">{{ selected_industry }}</span>{% endif %}
+      {% if selected_language %}<span class="badge hero-pill-badge">{{ selected_language }}</span>{% endif %}
+      {% if selected_genre %}<span class="badge hero-pill-badge">{{ selected_genre }}</span>{% endif %}
+      <span class="text-secondary small">{{ movies|length }} movie{{ 's' if movies|length != 1 else '' }} available</span>
+    </div>
+  </div>
+
+  <div class="row g-3 g-md-4">
+    {% for movie in movies %}
+    <div class="col-6 col-md-4 col-lg-3">
+      {{ render_card(movie) }}
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="filter-panel text-center py-5">
+        <p class="h5 mb-2">No movies matched your filters</p>
+        <p class="text-secondary mb-3">Try clearing your search or selecting another genre or city.</p>
+        <a class="btn btn-danger" href="{{ url_for('index') }}">Show All Movies</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

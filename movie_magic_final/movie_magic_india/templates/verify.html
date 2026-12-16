@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Verify Ticket QR – Movie Magic{% endblock %}
+{% block content %}
+<div class="auth-card mx-auto" style="max-width: 680px;">
+  <div class="text-center mb-4">
+    <span class="badge hero-pill-badge px-3 py-2 mb-2">🎟️ TICKET GATE VERIFICATION</span>
+    <h1 class="h3 fw-bold mb-1">Verify Digital Movie Ticket</h1>
+    <p class="text-secondary small mb-0">Scan a ticket QR code or enter a Booking ID to verify authenticity against the database.</p>
+  </div>
+
+  <form method="get" action="{{ url_for('verify_ticket') }}" class="row g-2 mb-4">
+    <div class="col-sm-8">
+      <input class="form-control" name="booking_id" placeholder="Enter Booking ID (e.g. MM-ABC123DEF4)" value="{{ lookup_id }}" required>
+    </div>
+    <div class="col-sm-4 d-grid">
+      <button class="btn btn-danger fw-semibold" type="submit"><i class="bi bi-shield-check me-1"></i>Verify Ticket</button>
+    </div>
+  </form>
+
+  {% if state == 'VERIFIED' %}
+    <div class="alert alert-success border-success">
+      <i class="bi bi-patch-check-fill me-2"></i><strong>QR Code Verified!</strong> Valid confirmed booking for cinema entry.
+    </div>
+  {% elif state == 'RECORD_FOUND' %}
+    <div class="alert alert-info border-info">
+      <i class="bi bi-database-check me-2"></i><strong>Booking Record Found!</strong> Confirmed in database (Expected QR token: <code>{{ expected_sig }}</code>).
+    </div>
+  {% elif state == 'CANCELLED' %}
+    <div class="alert alert-warning border-warning">
+      <i class="bi bi-x-circle-fill me-2"></i><strong>Ticket Cancelled:</strong> This booking was cancelled and is not valid for entry.
+    </div>
+  {% elif state == 'INVALID_SIG' %}
+    <div class="alert alert-danger border-danger">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>Invalid QR Signature:</strong> The QR token does not match this booking record.
+    </div>
+  {% elif state == 'NOT_FOUND' %}
+    <div class="alert alert-danger border-danger">
+      <i class="bi bi-search me-2"></i><strong>Ticket Not Found:</strong> No booking exists with ID <code>{{ lookup_id }}</code>.
+    </div>
+  {% endif %}
+
+  {% if booking and state in ['VERIFIED', 'RECORD_FOUND', 'CANCELLED'] %}
+  <div class="ticket mt-3">
+    <div class="row g-3 align-items-center">
+      {% if movie and movie.poster %}
+      <div class="col-4 col-sm-3">
+        <img src="{{ movie.poster }}" class="img-fluid rounded-3" alt="{{ booking.movie_title }}">
+      </div>
+      {% endif %}
+      <div class="col">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-1">
+          <code class="text-warning fw-bold">{{ booking.booking_id }}</code>
+          <span class="badge {% if booking.status == 'CONFIRMED' %}bg-success{% else %}bg-secondary{% endif %}">{{ booking.status }}</span>
+        </div>
+        <h2 class="h5 fw-bold text-white mb-1">{{ booking.movie_title }}</h2>
+        <p class="small text-secondary mb-1">Holder: <strong class="text-light">{{ holder_name }}</strong></p>
+        <p class="small text-secondary mb-0">{{ booking.theatre }} · {{ booking.city }}</p>
+      </div>
+    </div>
+    <hr class="border-secondary my-3">
+    <div class="row g-2 small">
+      <div class="col-6"><span class="text-secondary d-block">Date & Time</span><strong>{{ booking.show_date }} · {{ booking.show_time }}</strong></div>
+      <div class="col-6"><span class="text-secondary d-block">Seats</span><strong class="text-danger">{{ booking.seats|join(", ") }}</strong></div>
+      {% if booking.snacks %}
+      <div class="col-12 mt-2"><span class="text-secondary d-block">Snacks</span><strong class="text-warning">{% for s in booking.snacks %}{{ s.name }} ×{{ s.qty }}{% if not loop.last %}, {% endif %}{% endfor %}</strong></div>
+      {% endif %}
+      <div class="col-12 mt-2"><span class="text-secondary d-block">Grand Total</span><strong class="fs-5 text-white">₹{{ booking.total_price }}</strong></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="text-center mt-4">
+    <a class="btn btn-purple-outline" href="{{ url_for('index') }}"><i class="bi bi-house-door me-1"></i>Return to Homepage</a>
+  </div>
+</div>
+{% endblock %}

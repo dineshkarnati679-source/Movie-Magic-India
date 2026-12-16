@@ -1,0 +1,41 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Manage Show Dates & Timings – Admin – Movie Magic{% endblock %}
+{% block admin_heading %}Manage Show Dates & Timings{% endblock %}
+
+{% block admin_body %}
+<div class="filter-panel">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h2 class="h5 fw-bold mb-0"><span class="section-title-accent"></span>Movie Show Schedules ({{ movies|length }})</h2>
+      <p class="small text-secondary mb-0">Edit comma-separated showtimes (e.g. <code>10:30 AM, 2:30 PM, 6:30 PM</code>) and optional specific show dates (<code>YYYY-MM-DD</code>).</p>
+    </div>
+    <form method="get" class="d-flex gap-2">
+      <input class="form-control form-control-sm" name="q" placeholder="Filter movie..." value="{{ q }}">
+      <button class="btn btn-purple-outline btn-sm" type="submit">Filter</button>
+    </form>
+  </div>
+
+  <div class="d-flex flex-column gap-3">
+    {% for m in movies %}
+    <form method="post" class="p-3 rounded-3 border border-secondary border-opacity-25 bg-dark bg-opacity-50 row g-2 align-items-center">
+      <input type="hidden" name="movie_id" value="{{ m.movie_id }}">
+      <div class="col-md-3">
+        <div class="fw-bold text-white">{{ m.title }}</div>
+        <div class="small text-secondary">{{ m.movie_id }} · {{ m.language }} · {{ m.city }}</div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary mb-1">Showtimes</label>
+        <input class="form-control form-control-sm" name="showtimes" value="{{ m.showtimes|join(', ') }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small text-secondary mb-1">Show Dates (blank = rolling 6 days)</label>
+        <input class="form-control form-control-sm" name="show_dates" value="{{ (m.show_dates or [])|join(', ') }}" placeholder="{{ default_dates_str }}">
+      </div>
+      <div class="col-md-1 d-grid align-self-end">
+        <button class="btn btn-danger btn-sm fw-semibold" type="submit">Update</button>
+      </div>
+    </form>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
