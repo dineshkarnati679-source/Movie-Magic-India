@@ -6,3 +6,4 @@ requests>=2.32.0
 qrcode[pil]>=8.0
 fpdf2>=2.8.0
 gunicorn>21.2.0
+
